@@ -1,0 +1,1 @@
+console.log("Javascriptを読み込みました");
