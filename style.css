@@ -3,3 +3,7 @@ body {
     margin: 32px;
     color: #333;
 }
+
+.completed {
+    text-decoration: line-through;
+}
