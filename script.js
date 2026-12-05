@@ -11,7 +11,23 @@ addButton.addEventListener(
         }
 
         const taskItem = document.createElement("li");
-        taskItem.textContent = taskText;
+        const taskLabel = document.createElement("label");
+
+        const taskCheckbox = document.createElement("input");
+        taskCheckbox.type = "checkbox";
+
+        const taskTextElement = document.createElement("span");
+        taskTextElement.textContent = taskText;
+
+        taskCheckbox.addEventListener(
+            "change", function () {
+                taskTextElement.classList.toggle("completed", taskCheckbox.checked);
+            }
+        );
+
+        taskLabel.appendChild(taskCheckbox);
+        taskLabel.appendChild(taskTextElement);
+        taskItem.appendChild(taskLabel);
         taskList.appendChild(taskItem);
 
         taskInput.value = "";
