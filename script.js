@@ -25,9 +25,20 @@ addButton.addEventListener(
             }
         );
 
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.textContent = "削除";
+        deleteButton.addEventListener(
+            "click", function () {
+                taskItem.remove();
+            }
+        );
+        
+
         taskLabel.appendChild(taskCheckbox);
         taskLabel.appendChild(taskTextElement);
         taskItem.appendChild(taskLabel);
+        taskItem.appendChild(deleteButton);
         taskList.appendChild(taskItem);
 
         taskInput.value = "";
