@@ -1,27 +1,32 @@
 const taskInput = document.getElementById("task-input");
 const addButton = document.getElementById("add-button");
 const taskList = document.getElementById("task-list");
+const tasks = [];
 
-addButton.addEventListener(
-    "click", function () {
-        const taskText=taskInput.value.trim();
+//ローカルストレージにデータを保存
+function saveTasks() {
+        localStorage.setItem("todo-app-tasks", JSON.stringify(tasks));
+}
 
-        if (taskText === "") {
-            return;
-        }
-
-        const taskItem = document.createElement("li");
+//タスクを画面に表示
+function renderTask (task) {
+    const taskItem = document.createElement("li");
         const taskLabel = document.createElement("label");
 
         const taskCheckbox = document.createElement("input");
         taskCheckbox.type = "checkbox";
+        taskCheckbox.checked = task.completed;
 
         const taskTextElement = document.createElement("span");
-        taskTextElement.textContent = taskText;
+        taskTextElement.textContent = task.text;
+        taskTextElement.classList.toggle("completed", task.completed);
 
         taskCheckbox.addEventListener(
             "change", function () {
-                taskTextElement.classList.toggle("completed", taskCheckbox.checked);
+                task.completed = taskCheckbox.checked;
+                saveTasks();
+                taskTextElement.classList.toggle("completed", task.completed);
+                console.log(task);
             }
         );
 
@@ -30,7 +35,11 @@ addButton.addEventListener(
         deleteButton.textContent = "削除";
         deleteButton.addEventListener(
             "click", function () {
+                const taskIndex = tasks.indexOf(task);
+                tasks.splice(taskIndex, 1);
+                saveTasks();
                 taskItem.remove();
+                console.log(tasks);
             }
         );
         
@@ -40,6 +49,37 @@ addButton.addEventListener(
         taskItem.appendChild(taskLabel);
         taskItem.appendChild(deleteButton);
         taskList.appendChild(taskItem);
+}
+
+const savedText = localStorage.getItem("todo-app-tasks");
+
+if (savedText !== null) {
+    const savedTasks = JSON.parse(savedText);
+
+    savedTasks.forEach(function (task) {
+        tasks.push(task);
+        renderTask(task);
+    });
+}
+
+//ボタン動作
+addButton.addEventListener(
+    "click", function () {
+        const taskText=taskInput.value.trim();
+
+        if (taskText === "") {
+            return;
+        }
+
+        const task = {
+            text: taskText,
+            completed: false
+        };
+
+        tasks.push(task);
+        saveTasks();
+        renderTask(task);
+        
 
         taskInput.value = "";
     }
