@@ -1,5 +1,5 @@
 const taskInput = document.getElementById("task-input");
-const addButton = document.getElementById("add-button");
+const taskForm = document.getElementById("task-form");
 const taskList = document.getElementById("task-list");
 const tasks = [];
 
@@ -63,8 +63,10 @@ if (savedText !== null) {
 }
 
 //ボタン動作
-addButton.addEventListener(
-    "click", function () {
+taskForm.addEventListener(
+    "submit", function (event) {
+        event.preventDefault();
+
         const taskText=taskInput.value.trim();
 
         if (taskText === "") {
