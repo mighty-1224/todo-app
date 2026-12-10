@@ -2,10 +2,20 @@ const taskInput = document.getElementById("task-input");
 const taskForm = document.getElementById("task-form");
 const taskList = document.getElementById("task-list");
 const tasks = [];
+const remainingCountElement = document.getElementById("remaining-count");
+
 
 //ローカルストレージにデータを保存
 function saveTasks() {
         localStorage.setItem("todo-app-tasks", JSON.stringify(tasks));
+}
+
+function updateRemainingCount() {
+    const remainingTasks = tasks.filter(function (task) {
+        return task.completed == false;
+    });
+
+    remainingCountElement.textContent = `未完了：${remainingTasks.length}件`;
 }
 
 //タスクを画面に表示
@@ -25,6 +35,7 @@ function renderTask (task) {
             "change", function () {
                 task.completed = taskCheckbox.checked;
                 saveTasks();
+                updateRemainingCount();
                 taskTextElement.classList.toggle("completed", task.completed);
                 console.log(task);
             }
@@ -38,6 +49,7 @@ function renderTask (task) {
                 const taskIndex = tasks.indexOf(task);
                 tasks.splice(taskIndex, 1);
                 saveTasks();
+                updateRemainingCount();
                 taskItem.remove();
                 console.log(tasks);
             }
@@ -62,6 +74,8 @@ if (savedText !== null) {
     });
 }
 
+updateRemainingCount();
+
 //ボタン動作
 taskForm.addEventListener(
     "submit", function (event) {
@@ -80,6 +94,7 @@ taskForm.addEventListener(
 
         tasks.push(task);
         saveTasks();
+        updateRemainingCount();
         renderTask(task);
         
 
