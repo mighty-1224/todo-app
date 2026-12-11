@@ -93,12 +93,34 @@ function renderTask (task) {
                 renderTasksList();
             }
         );
+
+        const editButton = document.createElement("button");
+        editButton.type = "button"
+        editButton.textContent = "編集"
+        editButton.addEventListener(
+            "click", function () {
+                const editText = window.prompt("タスクを編集してください", task.text);
+                if (editText === null) {
+                    return;
+                }
+                else {
+                    const newText = editText.trim();
+                    if (newText === "") {
+                        return;
+                    }
+                    task.text = newText;
+                    saveTasks();
+                    renderTasksList();
+                }
+            }
+        );
         
 
         taskLabel.appendChild(taskCheckbox);
         taskLabel.appendChild(taskTextElement);
         taskItem.appendChild(taskLabel);
         taskItem.appendChild(deleteButton);
+        taskItem.appendChild(editButton);
         taskList.appendChild(taskItem);
 }
 
