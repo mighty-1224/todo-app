@@ -35,7 +35,6 @@ filterAllButton.addEventListener(
     "click", function () {
         currentFilter = "all";
         renderTasksList();
-        console.log(currentFilter);
     }
 )
 
@@ -43,7 +42,6 @@ filterActiveButton.addEventListener(
     "click", function () {
         currentFilter = "active";
         renderTasksList();
-        console.log(currentFilter);
     }
 )
 
@@ -51,10 +49,15 @@ filterCompletedButton.addEventListener(
     "click", function () {
         currentFilter = "completed";
         renderTasksList();
-        console.log(currentFilter);
     }
 )
 
+
+function updateFilterButtons() {
+    filterAllButton.classList.toggle("is-selected", currentFilter === "all");
+    filterActiveButton.classList.toggle("is-selected", currentFilter === "active");
+    filterCompletedButton.classList.toggle("is-selected", currentFilter === "completed");
+}
 
 //タスクを画面に表示
 function renderTask (task) {
@@ -75,7 +78,6 @@ function renderTask (task) {
                 saveTasks();
                 updateRemainingCount();
                 renderTasksList();
-                console.log(task);
             }
         );
 
@@ -89,7 +91,6 @@ function renderTask (task) {
                 saveTasks();
                 updateRemainingCount();
                 renderTasksList();
-                console.log(tasks);
             }
         );
         
@@ -105,26 +106,22 @@ function renderTasksList() {
     taskList.textContent = "";
     
     let visibleTasks = tasks;
-    console.log(tasks);
-    console.log(visibleTasks);
 
     if (currentFilter === "active") {
         visibleTasks = tasks.filter(function (task) {
-            console.log(tasks);
             return task.completed === false;
         });
     } else if (currentFilter === "completed") {
-        console.log(tasks);
         visibleTasks = tasks.filter(function(task) {
-            console.log(tasks);
             return task.completed === true;
         });
     }
 
-    console.log(visibleTasks);
     visibleTasks.forEach(function (task) {
         renderTask(task);
     });
+
+    updateFilterButtons();
 }
 
 
