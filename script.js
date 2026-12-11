@@ -1,8 +1,17 @@
 const taskInput = document.getElementById("task-input");
 const taskForm = document.getElementById("task-form");
 const taskList = document.getElementById("task-list");
+
 const tasks = [];
+
 const remainingCountElement = document.getElementById("remaining-count");
+
+const filterAllButton = document.getElementById("filter-all");
+const filterActiveButton = document.getElementById("filter-active");
+const filterCompletedButton = document.getElementById("filter-completed");
+
+//現在の選択（フィルタ）を管理する
+let currentFilter = "all";
 
 
 //ローカルストレージにデータを保存
@@ -10,6 +19,8 @@ function saveTasks() {
         localStorage.setItem("todo-app-tasks", JSON.stringify(tasks));
 }
 
+
+//未完了タスク件数の表示
 function updateRemainingCount() {
     const remainingTasks = tasks.filter(function (task) {
         return task.completed == false;
@@ -17,6 +28,33 @@ function updateRemainingCount() {
 
     remainingCountElement.textContent = `未完了：${remainingTasks.length}件`;
 }
+
+
+//「すべて・未完了・完了」ボタンの処理
+filterAllButton.addEventListener(
+    "click", function () {
+        currentFilter = "all";
+        renderTasksList();
+        console.log(currentFilter);
+    }
+)
+
+filterActiveButton.addEventListener(
+    "click", function () {
+        currentFilter = "active";
+        renderTasksList();
+        console.log(currentFilter);
+    }
+)
+
+filterCompletedButton.addEventListener(
+    "click", function () {
+        currentFilter = "completed";
+        renderTasksList();
+        console.log(currentFilter);
+    }
+)
+
 
 //タスクを画面に表示
 function renderTask (task) {
@@ -36,7 +74,7 @@ function renderTask (task) {
                 task.completed = taskCheckbox.checked;
                 saveTasks();
                 updateRemainingCount();
-                taskTextElement.classList.toggle("completed", task.completed);
+                renderTasksList();
                 console.log(task);
             }
         );
@@ -50,7 +88,7 @@ function renderTask (task) {
                 tasks.splice(taskIndex, 1);
                 saveTasks();
                 updateRemainingCount();
-                taskItem.remove();
+                renderTasksList();
                 console.log(tasks);
             }
         );
@@ -63,18 +101,32 @@ function renderTask (task) {
         taskList.appendChild(taskItem);
 }
 
-const savedText = localStorage.getItem("todo-app-tasks");
+function renderTasksList() {
+    taskList.textContent = "";
+    
+    let visibleTasks = tasks;
+    console.log(tasks);
+    console.log(visibleTasks);
 
-if (savedText !== null) {
-    const savedTasks = JSON.parse(savedText);
+    if (currentFilter === "active") {
+        visibleTasks = tasks.filter(function (task) {
+            console.log(tasks);
+            return task.completed === false;
+        });
+    } else if (currentFilter === "completed") {
+        console.log(tasks);
+        visibleTasks = tasks.filter(function(task) {
+            console.log(tasks);
+            return task.completed === true;
+        });
+    }
 
-    savedTasks.forEach(function (task) {
-        tasks.push(task);
+    console.log(visibleTasks);
+    visibleTasks.forEach(function (task) {
         renderTask(task);
     });
 }
 
-updateRemainingCount();
 
 //ボタン動作
 taskForm.addEventListener(
@@ -95,9 +147,24 @@ taskForm.addEventListener(
         tasks.push(task);
         saveTasks();
         updateRemainingCount();
-        renderTask(task);
+        renderTasksList();
         
 
         taskInput.value = "";
     }
 );
+
+
+//以下はページの初期状態、またはページ更新時
+const savedText = localStorage.getItem("todo-app-tasks");
+
+if (savedText !== null) {
+    const savedTasks = JSON.parse(savedText);
+
+    savedTasks.forEach(function (task) {
+        tasks.push(task);
+    });
+}
+
+renderTasksList();
+updateRemainingCount();
