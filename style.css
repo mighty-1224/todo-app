@@ -7,3 +7,9 @@ body {
 .completed {
     text-decoration: line-through;
 }
+
+.is-selected {
+    background-color: #2563eb;
+    color: white;
+    font-weight: bold;
+}
