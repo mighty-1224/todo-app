@@ -30,10 +30,21 @@ const server = createServer(function (request, response) {
                     const messageElement = document.getElementById("message");
 
                     async function loadMessage() {
-                        const messageResponse = await fetch("/api/message");
-                        const messageData = await messageResponse.json();
+                        try {
+                            const messageResponse = await fetch("/api/message");
 
-                        messageElement.textContent = messageData.message;
+                            if (messageResponse.ok === false) {
+                                const errorData = await messageResponse.json();
+                                messageElement.textContent = errorData.message;
+                                return;
+                            }
+
+                            const messageData = await messageResponse.json();
+                            messageElement.textContent = messageData.message;
+                            } catch (error) {
+                                messageElement.textContent = "メッセージの取得処理に失敗しました";
+                                console.error(error);
+                            }
                     }
 
                     loadMessageButton.addEventListener(
@@ -65,6 +76,16 @@ const server = createServer(function (request, response) {
         };
 
         response.statusCode = 200;
+        response.end(JSON.stringify(result));
+        return;
+    }
+
+    if (request.method === "GET" && request.url === "/api/review") {
+        response.statusCode = 200;
+        const result = {
+            "message": "復習できました"
+        };
+
         response.end(JSON.stringify(result));
         return;
     }
