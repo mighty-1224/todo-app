@@ -24,10 +24,49 @@ const server = createServer(function (request, response) {
                 <h1>APIの練習</h1>
                 <button type="button" id="load-message">メッセージを取得</button>
                 <p id="message">まだ取得していません</p>
+                <h2>タスク一覧</h2>
+                <button type="button" id="load-tasks">タスクの取得</button>
+                <p id="task-status">まだ取得していません</p>
+                <ul id="task-list"></ul>
 
                 <script>
                     const loadMessageButton = document.getElementById("load-message");
                     const messageElement = document.getElementById("message");
+                    const loadTasksButton = document.getElementById("load-tasks");
+                    const taskStatusElement = document.getElementById("task-status");
+                    const taskListElement = document.getElementById("task-list");
+                    
+                    loadTasksButton.addEventListener(
+                        "click", async function () {
+                            try{
+                                taskStatusElement.textContent = "取得中...";
+
+                                const taskResponse = await fetch("/api/tasks");
+
+                                if (taskResponse.ok === false) {
+                                    const errorData = await taskResponse.json();
+                                    taskStatusElement.textContent = errorData.message;
+                                    return;
+                                }
+
+                                const receivedTasks = await taskResponse.json();
+                                taskListElement.textContent = "";
+
+                                receivedTasks.forEach (function (task) {
+                                    //ここに1件分を表示する処理を書く
+                                    const taskItem = document.createElement("li");
+                                    taskItem.textContent = task.text;
+                                    taskListElement.appendChild(taskItem);
+                                });
+
+                                taskStatusElement.textContent = "取得しました";                            
+                            } catch (error) {
+                                taskStatusElement.textContent = "タスクの取得に失敗しました"; 
+                                console.log(error);
+                            }
+
+                        }
+                    )
 
                     async function loadMessage() {
                         try {
