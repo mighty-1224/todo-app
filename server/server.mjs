@@ -1,103 +1,40 @@
 import { createServer } from "node:http";
+import { readFile } from "node:fs/promises";
 
 const tasks = [
     {text: "Node.jsを学ぶ", completed: false},
     {text: "サーバーを起動する", completed: true}
 ];
 
-const server = createServer(function (request, response) {
+async function sendFile (response, filePath, contentType) {
+    try {
+        const content = await readFile(filePath, "utf-8");
+        response.statusCode = 200;
+        response.setHeader("Content-Type", contentType);
+        response.end(content);
+    } catch (error) {
+        console.error(error);
+        response.statusCode = 500;
+        response.setHeader("Content-type", "text/plain; charset=utf-8");
+        response.end("ファイルの読み込みに失敗しました");
+    }
+}
+
+const server = createServer(async function (request, response) {
     console.log("要求を受信しました：", request.method, request.url);
 
     if (request.method === "GET" && request.url === "/") {
-        response.statusCode = 200;
-        response.setHeader("Content-type", "text/html; charset=utf-8");
+        await sendFile(response, "./server/public/index.html", "text/html; charset=utf-8");
+        return;
+    }
 
-        response.end(`
-            <!Doctype html>
-            <html lang="ja">
-            <head>
-                <meta charset="utf-8">
-                <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title>APIの練習</title>
-            </head>
-            <body>
-                <h1>APIの練習</h1>
-                <button type="button" id="load-message">メッセージを取得</button>
-                <p id="message">まだ取得していません</p>
-                <h2>タスク一覧</h2>
-                <button type="button" id="load-tasks">タスクの取得</button>
-                <p id="task-status">まだ取得していません</p>
-                <ul id="task-list"></ul>
+    if (request.method === "GET" && request.url === "/script.js") {
+        await sendFile(response, "./server/public/script.js", "text/javascript; charset=utf-8");
+        return;
+    }
 
-                <script>
-                    const loadMessageButton = document.getElementById("load-message");
-                    const messageElement = document.getElementById("message");
-                    const loadTasksButton = document.getElementById("load-tasks");
-                    const taskStatusElement = document.getElementById("task-status");
-                    const taskListElement = document.getElementById("task-list");
-                    
-                    loadTasksButton.addEventListener(
-                        "click", async function () {
-                            try{
-                                taskStatusElement.textContent = "取得中...";
-
-                                const taskResponse = await fetch("/api/tasks");
-
-                                if (taskResponse.ok === false) {
-                                    const errorData = await taskResponse.json();
-                                    taskStatusElement.textContent = errorData.message;
-                                    return;
-                                }
-
-                                const receivedTasks = await taskResponse.json();
-                                taskListElement.textContent = "";
-
-                                receivedTasks.forEach (function (task) {
-                                    //ここに1件分を表示する処理を書く
-                                    const taskItem = document.createElement("li");
-                                    taskItem.textContent = task.text;
-                                    taskListElement.appendChild(taskItem);
-                                });
-
-                                taskStatusElement.textContent = "取得しました";                            
-                            } catch (error) {
-                                taskStatusElement.textContent = "タスクの取得に失敗しました"; 
-                                console.log(error);
-                            }
-
-                        }
-                    )
-
-                    async function loadMessage() {
-                        try {
-                            const messageResponse = await fetch("/api/message");
-
-                            if (messageResponse.ok === false) {
-                                const errorData = await messageResponse.json();
-                                messageElement.textContent = errorData.message;
-                                return;
-                            }
-
-                            const messageData = await messageResponse.json();
-                            messageElement.textContent = messageData.message;
-                            } catch (error) {
-                                messageElement.textContent = "メッセージの取得処理に失敗しました";
-                                console.error(error);
-                            }
-                    }
-
-                    loadMessageButton.addEventListener(
-                        "click", function () {
-                            loadMessage();
-                        }
-                    );
-
-                    loadMessage();
-                </script>
-            </body>
-            </html>
-        `);
-
+    if (request.method === "GET" && request.url === "/style.css") {
+        await sendFile(response, "./server/public/style.css", "text/css; charset=utf-8");
         return;
     }
 
