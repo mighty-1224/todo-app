@@ -4,6 +4,41 @@ const messageElement = document.getElementById("message");
 const loadTasksButton = document.getElementById("load-tasks");
 const taskStatusElement = document.getElementById("task-status");
 const taskListElement = document.getElementById("task-list");
+const taskForm = document.getElementById("task-form");
+const taskInput = document.getElementById("task-input");
+
+taskForm.addEventListener(
+    "submit", async function (event) {
+        event.preventDefault();
+
+        const taskText = taskInput.value.trim();
+        if (taskText === "") {
+            taskInput.value = "";
+            return;
+        }
+        try {
+            const postResponse = await fetch("/api/tasks",
+                {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({text: taskText})
+                }
+            )
+
+            if (postResponse.ok === false) {
+                taskStatusElement.textContent = "タスクの追加に失敗しました";
+                return;
+            }
+
+            taskInput.value = "";
+            await loadTasks();
+        } catch (error) {
+            console.error(error);
+            taskStatusElement.textContent = "タスクの送信に失敗しました";
+            return;
+        }
+    }
+)
 
 async function loadTasks() {
     try {
