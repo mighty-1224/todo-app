@@ -2,11 +2,11 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
 const tasks = [
-    {text: "Node.jsを学ぶ", completed: false},
-    {text: "サーバーを起動する", completed: true}
+    { text: "Node.jsを学ぶ", completed: false },
+    { text: "サーバーを起動する", completed: true }
 ];
 
-async function sendFile (response, filePath, contentType) {
+async function sendFile(response, filePath, contentType) {
     try {
         const content = await readFile(filePath, "utf-8");
         response.statusCode = 200;
@@ -46,6 +46,39 @@ const server = createServer(async function (request, response) {
         return;
     }
 
+    if (request.method === "POST" && request.url === "/api/tasks") {
+        let body = "";
+        request.setEncoding("utf8");
+        for await (const chunk of request) {
+            body += chunk;
+        }
+        let taskData;
+        try {
+            taskData = JSON.parse(body);
+        } catch (error) {
+            console.error(error);
+            response.statusCode = 400;
+            response.end(JSON.stringify({ message: "JSONの形式が正しくありません" }));
+            return;
+        }
+
+        if (taskData === null || typeof taskData.text !== "string" || taskData.text.trim() === "") {
+            response.statusCode = 400;
+            response.end(JSON.stringify({ "message": "タスク名を正しく入力してください" }));
+            return;
+        }
+        const task = {
+            text: taskData.text.trim(),
+            completed: false
+        };
+        tasks.push(task);
+        const result = JSON.stringify(task);
+        response.statusCode = 201;
+        response.setHeader("Content-Type", "application/json; charset=utf-8");
+        response.end(result);
+        return;
+    }
+
     if (request.method === "GET" && request.url === "/api/message") {
         const result = {
             message: "Node.jsから返しています"
@@ -67,7 +100,7 @@ const server = createServer(async function (request, response) {
     }
 
     response.statusCode = 404;
-    response.end(JSON.stringify({message: "Not found"}));
+    response.end(JSON.stringify({ message: "Not found" }));
 });
 
 server.listen(3000, "127.0.0.1", function () {
