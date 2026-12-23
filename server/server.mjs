@@ -2,9 +2,11 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
 const tasks = [
-    { text: "Node.jsを学ぶ", completed: false },
-    { text: "サーバーを起動する", completed: true }
+    { id: 1 ,text: "Node.jsを学ぶ", completed: false },
+    { id: 2 ,text: "サーバーを起動する", completed: true }
 ];
+
+let nextTaskId = 3;
 
 async function sendFile(response, filePath, contentType) {
     try {
@@ -68,13 +70,14 @@ const server = createServer(async function (request, response) {
             return;
         }
         const task = {
+            id: nextTaskId,
             text: taskData.text.trim(),
             completed: false
         };
         tasks.push(task);
+        nextTaskId += 1;
         const result = JSON.stringify(task);
         response.statusCode = 201;
-        response.setHeader("Content-Type", "application/json; charset=utf-8");
         response.end(result);
         return;
     }
