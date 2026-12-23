@@ -82,6 +82,29 @@ const server = createServer(async function (request, response) {
         return;
     }
 
+    if (request.method === "DELETE" && request.url.startsWith("/api/tasks/")) {
+        console.log(request.url);
+        const parts = request.url.split("/");
+        const taskId = Number(parts[3]);
+        if (parts.length !== 4 || Number.isSafeInteger(taskId) === false ||  taskId < 1) {
+            response.statusCode = 400;
+            response.end(JSON.stringify({message: "タスクIDが正しくありません"}));
+            return;
+        }
+        const taskIndex = tasks.findIndex(function (task) {
+            return task.id === taskId;
+        });
+        if (taskIndex === -1) {
+            response.statusCode = 404;
+            response.end(JSON.stringify({message: "タスクが見つかりません"}));
+            return;
+        }
+        tasks.splice(taskIndex, 1);
+        response.statusCode = 204;
+        response.end();
+        return;
+    }
+
     if (request.method === "GET" && request.url === "/api/message") {
         const result = {
             message: "Node.jsから返しています"
