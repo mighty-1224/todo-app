@@ -57,7 +57,33 @@ async function loadTasks() {
 
         receivedTasks.forEach(function (task) {
             const taskItem = document.createElement("li");
-            taskItem.textContent = task.text;
+            const taskTextElement = document.createElement("span");
+            const deleteButton = document.createElement("button");
+            deleteButton.type = "button";
+            deleteButton.textContent = "削除";
+
+            deleteButton.addEventListener(
+                "click", async function () {
+                    try {
+                        taskStatusElement.textContent = "削除中...";
+                        const deleteResponse = await fetch(`/api/tasks/${task.id}`, {
+                            method: "DELETE",
+                        });
+                        if (deleteResponse.ok === false) {
+                            taskStatusElement.textContent = "タスクの削除に失敗しました";
+                            return;
+                        }
+                        await loadTasks();
+                    } catch (error) {
+                        console.error(error);
+                        taskStatusElement.textContent = "タスクの削除に失敗しました";
+                    }
+                }
+            )
+            
+            taskTextElement.textContent = task.text;
+            taskItem.appendChild(taskTextElement);
+            taskItem.appendChild(deleteButton);
             taskListElement.appendChild(taskItem);
         });
 
