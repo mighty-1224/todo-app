@@ -105,6 +105,48 @@ const server = createServer(async function (request, response) {
         return;
     }
 
+    if (request.method === "PATCH" && request.url.startsWith("/api/tasks/")) {
+        const parts = request.url.split("/");
+        const taskId = Number(parts[3]);
+        if (parts.length !== 4 || !Number.isSafeInteger(taskId) || taskId < 1) {
+            response.statusCode = 400;
+            response.end(JSON.stringify({message: "タスクIDが正しくありません"}));
+            return;
+        }
+        const task = tasks.find(function (task) {
+            return taskId === task.id;
+        });
+        if (task === undefined) {
+            response.statusCode = 404;
+            response.end(JSON.stringify({message: "タスクが見つかりません"}));
+            return;
+        }
+
+        let body = "";
+        request.setEncoding("utf-8");
+        for await (const chunk of request) {
+            body += chunk;
+        }
+        let taskData;
+        try {
+            taskData = JSON.parse(body);
+        } catch (error) {
+            console.error(error);
+            response.statusCode = 400;
+            response.end(JSON.stringify({message: "JSONの形式が正しくありません"}));
+            return;
+        }
+        if (taskData === null || typeof taskData.completed !== "boolean") {
+            response.statusCode = 400;
+            response.end(JSON.stringify({message: "完了状態を正しく指定してください"}));
+            return;
+        }
+        task.completed = taskData.completed;
+        response.statusCode = 200;
+        response.end(JSON.stringify(task));
+        return;
+    }
+
     if (request.method === "GET" && request.url === "/api/message") {
         const result = {
             message: "Node.jsから返しています"

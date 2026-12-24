@@ -57,6 +57,34 @@ async function loadTasks() {
 
         receivedTasks.forEach(function (task) {
             const taskItem = document.createElement("li");
+            const taskLabel = document.createElement("label");
+            const taskCheckBox = document.createElement("input");
+            taskCheckBox.type = "checkbox";
+            taskCheckBox.checked = task.completed;
+
+            taskCheckBox.addEventListener(
+                "change", async function () {
+                    try {
+                        taskStatusElement.textContent = "更新中...";
+                        const patchResponse = await fetch(`/api/tasks/${task.id}`, {
+                            method: "PATCH",
+                            headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({completed: taskCheckBox.checked})
+                        });
+                        if (!patchResponse.ok) {
+                            taskStatusElement.textContent = "タスクの更新に失敗しました";
+                            taskCheckBox.checked = task.completed;
+                            return;
+                        }
+                        await loadTasks();
+                    } catch (error) {
+                        console.error(error);
+                        taskStatusElement.textContent = "タスクの更新に失敗しました";
+                        taskCheckBox.checked = task.completed;
+                    }
+                }
+            )
+
             const taskTextElement = document.createElement("span");
             const deleteButton = document.createElement("button");
             deleteButton.type = "button";
@@ -82,7 +110,10 @@ async function loadTasks() {
             )
             
             taskTextElement.textContent = task.text;
-            taskItem.appendChild(taskTextElement);
+            taskTextElement.classList.toggle("completed", task.completed);
+            taskLabel.appendChild(taskCheckBox);
+            taskLabel.appendChild(taskTextElement);
+            taskItem.appendChild(taskLabel);
             taskItem.appendChild(deleteButton);
             taskListElement.appendChild(taskItem);
         });
