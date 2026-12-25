@@ -20,8 +20,8 @@ taskForm.addEventListener(
             const postResponse = await fetch("/api/tasks",
                 {
                     method: "POST",
-                    headers: {"Content-Type": "application/json"},
-                    body: JSON.stringify({text: taskText})
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ text: taskText })
                 }
             )
 
@@ -40,6 +40,110 @@ taskForm.addEventListener(
     }
 )
 
+async function updateTask(taskId, data) {
+    try {
+        taskStatusElement.textContent = "更新中...";
+        const patchResponse = await fetch(`/api/tasks/${taskId}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data)
+        });
+        if (!patchResponse.ok) {
+            taskStatusElement.textContent = "更新に失敗しました";
+            return false;
+        }
+        await loadTasks();
+        return true;
+    } catch (error) {
+        console.error(error);
+        taskStatusElement.textContent = "更新に失敗しました";
+        return false;
+    }
+}
+
+async function editTask(task) {
+    const newText = prompt("タスク名を編集してください", task.text);
+    if (newText === null) {
+        return;
+    }
+    const trimmedText = newText.trim();
+    if (trimmedText === "") {
+        taskStatusElement.textContent = "タスク名を入力してください";
+        return;
+    }
+    if (trimmedText === task.text) {
+        return;
+    }
+    await updateTask(task.id, { text: trimmedText });
+}
+
+async function deleteTask(taskId) {
+    try {
+        taskStatusElement.textContent = "削除中...";
+        const deleteResponse = await fetch(`/api/tasks/${taskId}`, {
+            method: "DELETE",
+        });
+        if (deleteResponse.ok === false) {
+            taskStatusElement.textContent = "タスクの削除に失敗しました";
+            return;
+        }
+        await loadTasks();
+        return;
+    } catch (error) {
+        console.error(error);
+        taskStatusElement.textContent = "タスクの削除に失敗しました";
+        return;
+    }
+}
+
+function renderTask(task) {
+    const taskItem = document.createElement("li");
+    const taskLabel = document.createElement("label");
+    const editButton = document.createElement("button");
+    editButton.type = "button";
+    editButton.textContent = "編集";
+
+    editButton.addEventListener(
+        "click", async function () {
+            await editTask(task);
+
+        }
+    )
+
+    const taskCheckBox = document.createElement("input");
+    taskCheckBox.type = "checkbox";
+    taskCheckBox.checked = task.completed;
+
+    taskCheckBox.addEventListener(
+        "change", async function () {
+            const success = await updateTask(task.id, { completed: taskCheckBox.checked });
+            if (!success) {
+                taskCheckBox.checked = task.completed;
+            }
+        }
+    )
+
+    const taskTextElement = document.createElement("span");
+    const deleteButton = document.createElement("button");
+    deleteButton.type = "button";
+    deleteButton.textContent = "削除";
+
+    deleteButton.addEventListener(
+        "click", async function () {
+            await deleteTask(task.id);
+        }
+    )
+
+    taskTextElement.textContent = task.text;
+    taskTextElement.classList.toggle("completed", task.completed);
+    taskLabel.appendChild(taskCheckBox);
+    taskLabel.appendChild(taskTextElement);
+    taskItem.appendChild(taskLabel);
+    taskItem.appendChild(editButton);
+    taskItem.appendChild(deleteButton);
+    taskListElement.appendChild(taskItem);
+}
+
 async function loadTasks() {
     try {
         taskStatusElement.textContent = "取得中...";
@@ -56,105 +160,7 @@ async function loadTasks() {
         taskListElement.textContent = "";
 
         receivedTasks.forEach(function (task) {
-            const taskItem = document.createElement("li");
-            const taskLabel = document.createElement("label");
-            const editButton = document.createElement("button");
-            editButton.type = "button";
-            editButton.textContent = "編集";
-
-            editButton.addEventListener(
-                "click", async function () {
-                    const newText = prompt("タスク名を編集してください", task.text);
-                    if (newText === null) {
-                        return;
-                    }
-                    const trimmedText = newText.trim();
-                    if (trimmedText === "") {
-                        taskStatusElement.textContent = "タスク名を入力してください";
-                        return;
-                    }
-                    if (trimmedText === task.text) {
-                        return;
-                    }
-                    
-                    try {
-                        taskStatusElement.textContent = "更新中...";
-                        const patchResponse = await fetch(`/api/tasks/${task.id}`, {
-                            method: "PATCH",
-                            headers: {"Content-Type": "application/json"},
-                            body: JSON.stringify({text: trimmedText})
-                        });
-                        if (!patchResponse.ok) {
-                            taskStatusElement.textContent = "更新に失敗しました";
-                            return;
-                        }
-                        await loadTasks();
-                    } catch (error) {
-                        console.error(error);
-                        taskStatusElement.textContent = "更新に失敗しました";
-                    }
-                }
-            )
-
-            const taskCheckBox = document.createElement("input");
-            taskCheckBox.type = "checkbox";
-            taskCheckBox.checked = task.completed;
-
-            taskCheckBox.addEventListener(
-                "change", async function () {
-                    try {
-                        taskStatusElement.textContent = "更新中...";
-                        const patchResponse = await fetch(`/api/tasks/${task.id}`, {
-                            method: "PATCH",
-                            headers: {"Content-Type": "application/json"},
-                            body: JSON.stringify({completed: taskCheckBox.checked})
-                        });
-                        if (!patchResponse.ok) {
-                            taskStatusElement.textContent = "タスクの更新に失敗しました";
-                            taskCheckBox.checked = task.completed;
-                            return;
-                        }
-                        await loadTasks();
-                    } catch (error) {
-                        console.error(error);
-                        taskStatusElement.textContent = "タスクの更新に失敗しました";
-                        taskCheckBox.checked = task.completed;
-                    }
-                }
-            )
-
-            const taskTextElement = document.createElement("span");
-            const deleteButton = document.createElement("button");
-            deleteButton.type = "button";
-            deleteButton.textContent = "削除";
-
-            deleteButton.addEventListener(
-                "click", async function () {
-                    try {
-                        taskStatusElement.textContent = "削除中...";
-                        const deleteResponse = await fetch(`/api/tasks/${task.id}`, {
-                            method: "DELETE",
-                        });
-                        if (deleteResponse.ok === false) {
-                            taskStatusElement.textContent = "タスクの削除に失敗しました";
-                            return;
-                        }
-                        await loadTasks();
-                    } catch (error) {
-                        console.error(error);
-                        taskStatusElement.textContent = "タスクの削除に失敗しました";
-                    }
-                }
-            )
-            
-            taskTextElement.textContent = task.text;
-            taskTextElement.classList.toggle("completed", task.completed);
-            taskLabel.appendChild(taskCheckBox);
-            taskLabel.appendChild(taskTextElement);
-            taskItem.appendChild(taskLabel);
-            taskItem.appendChild(editButton);
-            taskItem.appendChild(deleteButton);
-            taskListElement.appendChild(taskItem);
+            renderTask(task);
         });
 
         taskStatusElement.textContent = "取得しました";
