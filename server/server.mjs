@@ -2,8 +2,8 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 
 const tasks = [
-    { id: 1 ,text: "Node.jsを学ぶ", completed: false },
-    { id: 2 ,text: "サーバーを起動する", completed: true }
+    { id: 1, text: "Node.jsを学ぶ", completed: false },
+    { id: 2, text: "サーバーを起動する", completed: true }
 ];
 
 let nextTaskId = 3;
@@ -20,6 +20,38 @@ async function sendFile(response, filePath, contentType) {
         response.setHeader("Content-type", "text/plain; charset=utf-8");
         response.end("ファイルの読み込みに失敗しました");
     }
+}
+
+function sendJson(response, statusCode, data) {
+    response.statusCode = statusCode;
+    response.setHeader("Content-Type", "application/json; charset=utf-8");
+    response.end(JSON.stringify(data));
+    return;
+}
+
+async function readJsonBody(request, response) {
+    let body = "";
+    request.setEncoding("utf8");
+    for await (const chunk of request) {
+        body += chunk;
+    }
+    try {
+        return JSON.parse(body);
+    } catch (error) {
+        console.error(error);
+        sendJson(response, 400, { message: "JSONの形式が正しくありません" });
+        return undefined;
+    }
+}
+
+function getTaskId(request, response) {
+    const parts = request.url.split("/");
+    const taskId = Number(parts[3]);
+    if (parts.length !== 4 || Number.isSafeInteger(taskId) === false || taskId < 1) {
+        sendJson(response, 400, { message: "タスクIDが正しくありません" });
+        return undefined;
+    }
+    return taskId;
 }
 
 const server = createServer(async function (request, response) {
@@ -40,33 +72,20 @@ const server = createServer(async function (request, response) {
         return;
     }
 
-    response.setHeader("Content-Type", "application/json; charset=utf-8");
 
     if (request.method === "GET" && request.url === "/api/tasks") {
-        response.statusCode = 200;
-        response.end(JSON.stringify(tasks));
+        sendJson(response, 200, tasks);
         return;
     }
 
     if (request.method === "POST" && request.url === "/api/tasks") {
-        let body = "";
-        request.setEncoding("utf8");
-        for await (const chunk of request) {
-            body += chunk;
-        }
-        let taskData;
-        try {
-            taskData = JSON.parse(body);
-        } catch (error) {
-            console.error(error);
-            response.statusCode = 400;
-            response.end(JSON.stringify({ message: "JSONの形式が正しくありません" }));
+        const taskData = await readJsonBody(request, response);
+        if (taskData === undefined) {
             return;
         }
 
         if (taskData === null || typeof taskData.text !== "string" || taskData.text.trim() === "") {
-            response.statusCode = 400;
-            response.end(JSON.stringify({ "message": "タスク名を正しく入力してください" }));
+            sendJson(response, 400, { message: "タスク名を正しく入力してください" });
             return;
         }
         const task = {
@@ -76,27 +95,20 @@ const server = createServer(async function (request, response) {
         };
         tasks.push(task);
         nextTaskId += 1;
-        const result = JSON.stringify(task);
-        response.statusCode = 201;
-        response.end(result);
+        sendJson(response, 201, task);
         return;
     }
 
     if (request.method === "DELETE" && request.url.startsWith("/api/tasks/")) {
-        console.log(request.url);
-        const parts = request.url.split("/");
-        const taskId = Number(parts[3]);
-        if (parts.length !== 4 || Number.isSafeInteger(taskId) === false ||  taskId < 1) {
-            response.statusCode = 400;
-            response.end(JSON.stringify({message: "タスクIDが正しくありません"}));
+        const taskId = getTaskId(request, response);
+        if (taskId === undefined) {
             return;
         }
         const taskIndex = tasks.findIndex(function (task) {
             return task.id === taskId;
         });
         if (taskIndex === -1) {
-            response.statusCode = 404;
-            response.end(JSON.stringify({message: "タスクが見つかりません"}));
+            sendJson(response, 404, { message: "タスクが見つかりません" });
             return;
         }
         tasks.splice(taskIndex, 1);
@@ -106,44 +118,27 @@ const server = createServer(async function (request, response) {
     }
 
     if (request.method === "PATCH" && request.url.startsWith("/api/tasks/")) {
-        const parts = request.url.split("/");
-        const taskId = Number(parts[3]);
-        if (parts.length !== 4 || !Number.isSafeInteger(taskId) || taskId < 1) {
-            response.statusCode = 400;
-            response.end(JSON.stringify({message: "タスクIDが正しくありません"}));
+        const taskId = getTaskId(request, response);
+        if (taskId === undefined) {
             return;
         }
         const task = tasks.find(function (task) {
             return taskId === task.id;
         });
         if (task === undefined) {
-            response.statusCode = 404;
-            response.end(JSON.stringify({message: "タスクが見つかりません"}));
+            sendJson(response, 404, { message: "タスクが見つかりません" });
             return;
         }
-
-        let body = "";
-        request.setEncoding("utf-8");
-        for await (const chunk of request) {
-            body += chunk;
-        }
-        let taskData;
-        try {
-            taskData = JSON.parse(body);
-        } catch (error) {
-            console.error(error);
-            response.statusCode = 400;
-            response.end(JSON.stringify({message: "JSONの形式が正しくありません"}));
+        const taskData = await readJsonBody(request, response);
+        if (taskData === undefined) {
             return;
         }
         if (taskData === null || typeof taskData.completed !== "boolean") {
-            response.statusCode = 400;
-            response.end(JSON.stringify({message: "完了状態を正しく指定してください"}));
+            sendJson(response, 400, { message: "完了状態を正しく指定してください" });
             return;
         }
         task.completed = taskData.completed;
-        response.statusCode = 200;
-        response.end(JSON.stringify(task));
+        sendJson(response, 200, task);
         return;
     }
 
@@ -152,23 +147,20 @@ const server = createServer(async function (request, response) {
             message: "Node.jsから返しています"
         };
 
-        response.statusCode = 200;
-        response.end(JSON.stringify(result));
+        sendJson(response, 200, result);
         return;
     }
 
     if (request.method === "GET" && request.url === "/api/review") {
-        response.statusCode = 200;
         const result = {
             "message": "復習できました"
         };
 
-        response.end(JSON.stringify(result));
+        sendJson(response, 200, result);
         return;
     }
 
-    response.statusCode = 404;
-    response.end(JSON.stringify({ message: "Not found" }));
+    sendJson(response, 404, { message: "Not found" });
 });
 
 server.listen(3000, "127.0.0.1", function () {
