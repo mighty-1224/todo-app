@@ -133,11 +133,31 @@ const server = createServer(async function (request, response) {
         if (taskData === undefined) {
             return;
         }
-        if (taskData === null || typeof taskData.completed !== "boolean") {
+        if (taskData === null) {
+            sendJson(response, 400, { message: "正しく指定してください" });
+            return;
+        }
+        const hasText = Object.hasOwn(taskData, "text");
+        const hasCompleted = Object.hasOwn(taskData, "completed");
+        if (!hasText && !hasCompleted) {
+            sendJson(response, 400, { message: "更新内容を指定してください" });
+            return;
+        }
+        if (hasCompleted && typeof taskData.completed !== "boolean") {
             sendJson(response, 400, { message: "完了状態を正しく指定してください" });
             return;
         }
-        task.completed = taskData.completed;
+        if (hasText && (typeof taskData.text !== "string" || taskData.text.trim() === "")) {
+            sendJson(response, 400, { message: "タスク名を正しく指定してください" });
+            return;
+        }
+
+        if (hasText) {
+            task.text = taskData.text.trim();
+        }
+        if (hasCompleted) {
+            task.completed = taskData.completed;
+        }
         sendJson(response, 200, task);
         return;
     }
