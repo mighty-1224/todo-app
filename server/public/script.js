@@ -58,6 +58,44 @@ async function loadTasks() {
         receivedTasks.forEach(function (task) {
             const taskItem = document.createElement("li");
             const taskLabel = document.createElement("label");
+            const editButton = document.createElement("button");
+            editButton.type = "button";
+            editButton.textContent = "編集";
+
+            editButton.addEventListener(
+                "click", async function () {
+                    const newText = prompt("タスク名を編集してください", task.text);
+                    if (newText === null) {
+                        return;
+                    }
+                    const trimmedText = newText.trim();
+                    if (trimmedText === "") {
+                        taskStatusElement.textContent = "タスク名を入力してください";
+                        return;
+                    }
+                    if (trimmedText === task.text) {
+                        return;
+                    }
+                    
+                    try {
+                        taskStatusElement.textContent = "更新中...";
+                        const patchResponse = await fetch(`/api/tasks/${task.id}`, {
+                            method: "PATCH",
+                            headers: {"Content-Type": "application/json"},
+                            body: JSON.stringify({text: trimmedText})
+                        });
+                        if (!patchResponse.ok) {
+                            taskStatusElement.textContent = "更新に失敗しました";
+                            return;
+                        }
+                        await loadTasks();
+                    } catch (error) {
+                        console.error(error);
+                        taskStatusElement.textContent = "更新に失敗しました";
+                    }
+                }
+            )
+
             const taskCheckBox = document.createElement("input");
             taskCheckBox.type = "checkbox";
             taskCheckBox.checked = task.completed;
@@ -114,6 +152,7 @@ async function loadTasks() {
             taskLabel.appendChild(taskCheckBox);
             taskLabel.appendChild(taskTextElement);
             taskItem.appendChild(taskLabel);
+            taskItem.appendChild(editButton);
             taskItem.appendChild(deleteButton);
             taskListElement.appendChild(taskItem);
         });
