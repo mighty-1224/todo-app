@@ -1,12 +1,6 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-
-const tasks = [
-    { id: 1, text: "Node.jsを学ぶ", completed: false },
-    { id: 2, text: "サーバーを起動する", completed: true }
-];
-
-let nextTaskId = 3;
+import { db } from "./database.mjs"
 
 async function sendFile(response, filePath, contentType) {
     try {
@@ -54,6 +48,14 @@ function getTaskId(request, response) {
     return taskId;
 }
 
+function toTask (row) {
+    return {
+        id: row.id,
+        text: row.text,
+        completed: row.completed === 1
+    }
+}
+
 const server = createServer(async function (request, response) {
     console.log("要求を受信しました：", request.method, request.url);
 
@@ -74,7 +76,9 @@ const server = createServer(async function (request, response) {
 
 
     if (request.method === "GET" && request.url === "/api/tasks") {
-        sendJson(response, 200, tasks);
+        const rows = db.prepare("SELECT * FROM tasks").all();
+        const taskList = rows.map(toTask);
+        sendJson(response, 200, taskList);
         return;
     }
 
@@ -88,13 +92,10 @@ const server = createServer(async function (request, response) {
             sendJson(response, 400, { message: "タスク名を正しく入力してください" });
             return;
         }
-        const task = {
-            id: nextTaskId,
-            text: taskData.text.trim(),
-            completed: false
-        };
-        tasks.push(task);
-        nextTaskId += 1;
+        const result = db.prepare("INSERT INTO tasks (text) VALUES (?)").run(taskData.text.trim());
+        const taskId = result.lastInsertRowid;
+        const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(taskId);
+        const task = toTask(row);
         sendJson(response, 201, task);
         return;
     }
@@ -104,14 +105,11 @@ const server = createServer(async function (request, response) {
         if (taskId === undefined) {
             return;
         }
-        const taskIndex = tasks.findIndex(function (task) {
-            return task.id === taskId;
-        });
-        if (taskIndex === -1) {
-            sendJson(response, 404, { message: "タスクが見つかりません" });
+        const result = db.prepare("DELETE FROM tasks WHERE id = ?").run(taskId);
+        if (result.changes === 0) {
+            sendJson(response, 404, {message: "タスクが見つかりません"});
             return;
         }
-        tasks.splice(taskIndex, 1);
         response.statusCode = 204;
         response.end();
         return;
@@ -120,13 +118,6 @@ const server = createServer(async function (request, response) {
     if (request.method === "PATCH" && request.url.startsWith("/api/tasks/")) {
         const taskId = getTaskId(request, response);
         if (taskId === undefined) {
-            return;
-        }
-        const task = tasks.find(function (task) {
-            return taskId === task.id;
-        });
-        if (task === undefined) {
-            sendJson(response, 404, { message: "タスクが見つかりません" });
             return;
         }
         const taskData = await readJsonBody(request, response);
@@ -151,13 +142,17 @@ const server = createServer(async function (request, response) {
             sendJson(response, 400, { message: "タスク名を正しく指定してください" });
             return;
         }
+        const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(taskId);
 
-        if (hasText) {
-            task.text = taskData.text.trim();
+        if (row === undefined) {
+            sendJson(response, 404, { message: "タスクが見つかりません" });
+            return;
         }
-        if (hasCompleted) {
-            task.completed = taskData.completed;
-        }
+        const updatedText = hasText ? taskData.text.trim() : row.text;
+        const updatedCompleted = hasCompleted ? Number(taskData.completed): row.completed;
+        db.prepare("UPDATE tasks SET text = ?, completed = ? WHERE id = ?").run(updatedText, updatedCompleted, taskId);
+        const updatedRow = db.prepare("SELECT * FROM tasks where id = ?").get(taskId);
+        const task = toTask(updatedRow);
         sendJson(response, 200, task);
         return;
     }
