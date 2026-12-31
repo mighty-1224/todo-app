@@ -1,6 +1,6 @@
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
-import { db } from "./database.mjs"
+import { createTask, getAllTasks, deleteTask, updateTask } from "./taskRepository.mjs";
 
 async function sendFile(response, filePath, contentType) {
     try {
@@ -48,14 +48,6 @@ function getTaskId(request, response) {
     return taskId;
 }
 
-function toTask (row) {
-    return {
-        id: row.id,
-        text: row.text,
-        completed: row.completed === 1
-    }
-}
-
 const server = createServer(async function (request, response) {
     console.log("要求を受信しました：", request.method, request.url);
 
@@ -76,8 +68,7 @@ const server = createServer(async function (request, response) {
 
 
     if (request.method === "GET" && request.url === "/api/tasks") {
-        const rows = db.prepare("SELECT * FROM tasks").all();
-        const taskList = rows.map(toTask);
+        const taskList = getAllTasks();
         sendJson(response, 200, taskList);
         return;
     }
@@ -92,10 +83,7 @@ const server = createServer(async function (request, response) {
             sendJson(response, 400, { message: "タスク名を正しく入力してください" });
             return;
         }
-        const result = db.prepare("INSERT INTO tasks (text) VALUES (?)").run(taskData.text.trim());
-        const taskId = result.lastInsertRowid;
-        const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(taskId);
-        const task = toTask(row);
+        const task = createTask(taskData.text.trim());
         sendJson(response, 201, task);
         return;
     }
@@ -105,8 +93,8 @@ const server = createServer(async function (request, response) {
         if (taskId === undefined) {
             return;
         }
-        const result = db.prepare("DELETE FROM tasks WHERE id = ?").run(taskId);
-        if (result.changes === 0) {
+        const deleted = deleteTask(taskId);
+        if (!deleted) {
             sendJson(response, 404, {message: "タスクが見つかりません"});
             return;
         }
@@ -142,17 +130,11 @@ const server = createServer(async function (request, response) {
             sendJson(response, 400, { message: "タスク名を正しく指定してください" });
             return;
         }
-        const row = db.prepare("SELECT * FROM tasks WHERE id = ?").get(taskId);
-
-        if (row === undefined) {
-            sendJson(response, 404, { message: "タスクが見つかりません" });
+        const task = updateTask(taskData, taskId);
+        if (task === undefined) {
+            sendJson(response, 404, {message: "タスクが見つかりません"});
             return;
         }
-        const updatedText = hasText ? taskData.text.trim() : row.text;
-        const updatedCompleted = hasCompleted ? Number(taskData.completed): row.completed;
-        db.prepare("UPDATE tasks SET text = ?, completed = ? WHERE id = ?").run(updatedText, updatedCompleted, taskId);
-        const updatedRow = db.prepare("SELECT * FROM tasks where id = ?").get(taskId);
-        const task = toTask(updatedRow);
         sendJson(response, 200, task);
         return;
     }
