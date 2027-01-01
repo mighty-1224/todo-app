@@ -1,7 +1,3 @@
-
-const loadMessageButton = document.getElementById("load-message");
-const messageElement = document.getElementById("message");
-const loadTasksButton = document.getElementById("load-tasks");
 const taskStatusElement = document.getElementById("task-status");
 const taskListElement = document.getElementById("task-list");
 const taskForm = document.getElementById("task-form");
@@ -102,6 +98,7 @@ function renderTask(task) {
     const editButton = document.createElement("button");
     editButton.type = "button";
     editButton.textContent = "編集";
+    editButton.classList.add("edit-button");
 
     editButton.addEventListener(
         "click", async function () {
@@ -127,6 +124,7 @@ function renderTask(task) {
     const deleteButton = document.createElement("button");
     deleteButton.type = "button";
     deleteButton.textContent = "削除";
+    deleteButton.classList.add("delete-button");
 
     deleteButton.addEventListener(
         "click", async function () {
@@ -170,35 +168,4 @@ async function loadTasks() {
     }
 }
 
-loadTasksButton.addEventListener(
-    "click", function () {
-        loadTasks();
-    }
-)
-
-async function loadMessage() {
-    try {
-        const messageResponse = await fetch("/api/message");
-
-        if (messageResponse.ok === false) {
-            const errorData = await messageResponse.json();
-            messageElement.textContent = errorData.message;
-            return;
-        }
-
-        const messageData = await messageResponse.json();
-        messageElement.textContent = messageData.message;
-    } catch (error) {
-        messageElement.textContent = "メッセージの取得処理に失敗しました";
-        console.error(error);
-    }
-}
-
-loadMessageButton.addEventListener(
-    "click", function () {
-        loadMessage();
-    }
-);
-
-loadMessage();
 loadTasks();
