@@ -2,6 +2,9 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { createTask, getAllTasks, deleteTask, updateTask } from "./taskRepository.mjs";
 
+const PORT = Number(process.env.PORT || 3000);
+const HOST = process.env.RENDER === "true"? "0.0.0.0" : "127.0.0.1"
+
 async function sendFile(response, filePath, contentType) {
     try {
         const content = await readFile(filePath, "utf-8");
@@ -160,6 +163,6 @@ const server = createServer(async function (request, response) {
     sendJson(response, 404, { message: "Not found" });
 });
 
-server.listen(3000, "127.0.0.1", function () {
-    console.log("http://127.0.0.1:3000 で起動できました")
+server.listen(PORT, HOST, function () {
+    console.log(`サーバーを起動しました（HOST: ${HOST}, PORT: ${PORT}）`)
 });
